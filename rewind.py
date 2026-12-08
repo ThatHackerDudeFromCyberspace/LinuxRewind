@@ -26,9 +26,19 @@ def GetZSHHistory(path):
                 payload = None
     return result
 
+def GetFishHistory(path):
+    result = []
+    with open(path, 'rb') as file:
+        payload = None
+        for line in iter(file.readline, b''):
+            if line.startswith(b"- cmd: "):
+                result.append(line[len("- cmd: "):].decode("utf-8", "ignore").strip().replace("\\n", "\n"))
+    return result
+
 history_providers = {
     ".bash_history": GetBashHistory,
-    ".zsh_history": GetZSHHistory
+    ".zsh_history": GetZSHHistory,
+    ".local/share/fish/fish_history": GetFishHistory,
 }
 
 # Overengineering go brrrrrrrrr
