@@ -13,7 +13,7 @@ Linux Rewind!
 Presented by hackerdude.tech
 
 Linux Savant!
-You executed 13864 (447 unique) commands!
+You executed 13866 (447 unique) commands!
 Your top 5 most executed commands:
     1. ls (1558 times)
     2. cd (1044 times)
@@ -34,13 +34,13 @@ You shutdown 14 times.
 You rebooted 60 times.
 
 When CTRL+C fails...
-You killed 25 (18 unique) processes/services!
+You killed 24 (17 unique) processes/services!
 Your top 5 most killed processes:
     1. dd (6 times)
     2. Xorg (2 times)
     3. python (2 times)
-    4. stop (1 time)
-    5. nginx (1 time)
+    4. nginx (1 time)
+    5. lightdm (1 time)
 
 It happens
 You restarted 48 (18 unique) services!
@@ -56,7 +56,7 @@ What is this? An editor for ANTS?
 Your top editor was: nano
 
 Flow Free Master
-You piped to 785 (23 unique) commands!
+You piped to 786 (23 unique) commands!
 Your top 5 most piped-to commands:
     1. grep (611 times)
     2. less (36 times)
