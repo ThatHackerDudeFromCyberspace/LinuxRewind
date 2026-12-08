@@ -232,7 +232,7 @@ editor_messages = {
     "vi": "How do I get out of here",
     "notepad": "What is wrong with you",
     "emacs": "Your pedal raises your CPU temperature doesn't it",
-    "helix": "Gen-Z editor of all time"
+    "helix": "You probably also use Rust"
 }
 
 pipe_messages = {
