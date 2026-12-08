@@ -224,12 +224,12 @@ executed_messages = {
 }
 
 editor_messages = {
-    "code": "I could escape Windows, I couldn't escape Microsoft",
-    "zed": "Even my editors are memory safe!",
-    "nvim": "I'm young but I wish I was old",
+    "code": "You can escape Windows, you can't escape Microsoft",
+    "zed": "Even your editors are memory safe",
+    "nvim": "You're young but you wish you were old",
     "nano": "What is this? An editor for ANTS?",
-    "vim": "How do I get out of here",
-    "vi": "How do I get out of here",
+    "vim": ":q!",
+    "vi": ":q!",
     "notepad": "What is wrong with you",
     "emacs": "Your pedal raises your CPU temperature doesn't it",
     "helix": "You probably also use Rust"
