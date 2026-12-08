@@ -108,7 +108,7 @@ def commands_killed(history: list[Command]):
             if (not command.args[verb_index] in ["kill", "stop"]):
                 continue
 
-            for name in command.args:
+            for name in command.args[verb_index+1:]:
                 name = name.removesuffix(".service").removesuffix(".socket").removesuffix(".target")
                 if name[0] == '-':
                     continue
