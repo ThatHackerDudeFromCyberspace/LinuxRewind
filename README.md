@@ -21,7 +21,7 @@ Your top 5 most executed commands:
     4. nano (729 times)
     5. lxc-attach (533 times)
 
-You forgot to use sudo 104 104!
+You forgot to use sudo 104 times!
 Top 5 commands you'd keep forgetting to put sudo beforehand:
     1. rm (84 times)
     2. mkdir (46 times)
@@ -88,7 +88,7 @@ Your top 5 most executed commands:
     4. python (373 times)
     5. meson (352 times)
 
-You forgot to use sudo 36 36!
+You forgot to use sudo 36 times!
 Top 5 commands you'd keep forgetting to put sudo beforehand:
     1. rm (6 times)
     2. rg (5 times)
