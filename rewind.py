@@ -376,7 +376,7 @@ if __name__ == "__main__":
     print("Your top 5 most executed commands:")
     top_5 = sorted(executed.keys(), key=lambda count: executed[count], reverse=True)[:5]
     for i in range(len(top_5)):
-        print(f"    {i+1}. {top_5[i]} ({executed[top_5[i]]} {executed[top_5[i]]})")
+        print(f"    {i+1}. {top_5[i]} ({executed[top_5[i]]} {times(executed[top_5[i]])})")
 
     if len(forgot_sudo) == 0:
         print("Do you receive sudo reports?")
@@ -385,7 +385,7 @@ if __name__ == "__main__":
         print("Top 5 commands you'd keep forgetting to put sudo beforehand:")
         top_5 = sorted(forgot_sudo.keys(), key=lambda count: forgot_sudo[count], reverse=True)[:5]
         for i in range(len(top_5)):
-            print(f"    {i+1}. {top_5[i]} ({forgot_sudo[top_5[i]]} {forgot_sudo[top_5[i]]})")
+            print(f"    {i+1}. {top_5[i]} ({forgot_sudo[top_5[i]]} {times(forgot_sudo[top_5[i]])})")
 
     if shutdowns + reboots > 10 or args.full:
         print()
