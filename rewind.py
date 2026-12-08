@@ -230,7 +230,9 @@ editor_messages = {
     "nano": "What is this? An editor for ANTS?",
     "vim": "How do I get out of here",
     "vi": "How do I get out of here",
-    "notepad": "What is wrong with you"
+    "notepad": "What is wrong with you",
+    "emacs": "Your pedal raises your CPU temperature doesn't it",
+    "helix": "Gen-Z editor of all time"
 }
 
 pipe_messages = {
@@ -251,7 +253,7 @@ grep_messages = {
 def get_message(number: int, messages: dict[str, int]):
     final_message = None
     for message in sorted(messages.keys(), key=lambda message: messages[message]):
-        if (number > messages[message]):
+        if (number >= messages[message]):
             final_message = message
     return final_message
 
