@@ -299,8 +299,8 @@ if __name__ == "__main__":
         while command_str:
             command = Command()
             is_pipe = False
-            if (command_str[0] in ['&', ';', '|']):
-                if command_str[0] == '|':
+            if (command_str[0] in ['&', ';', '|', '>']):
+                if command_str[0] in ['|', '>']:
                     is_pipe = True
                 command_str = command_str[1:]
                 
