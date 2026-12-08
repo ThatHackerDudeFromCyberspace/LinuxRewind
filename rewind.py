@@ -297,6 +297,20 @@ if __name__ == "__main__":
     history: list[Command] = []
     for command_str in omni_history:
         while command_str:
+            if command_str.isnumeric():
+                break
+
+            test_str = command_str
+            for i in range(10):
+                test_str = test_str.replace(str(i), "") # THIS IS HORRIBLE I KNOW I KNOW I KNOW I KNOW
+            valid_chars = 0
+            for c in test_str:
+                if c in [';', ']', '[', 'M']:
+                    continue
+                valid_chars += 1
+            if valid_chars < 2:
+                break
+
             command = Command()
             is_pipe = False
             if (command_str[0] in ['&', ';', '|', '>']):
