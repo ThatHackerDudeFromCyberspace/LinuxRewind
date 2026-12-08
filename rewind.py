@@ -357,7 +357,7 @@ if __name__ == "__main__":
             else:
                 history.append(command)
 
-    print(f"\n\n{os.} Linux Rewind!")
+    print(f"\n\nLinux Rewind!")
     print("Presented by hackerdude.tech\n")
 
     executed = commands_executed(history)
