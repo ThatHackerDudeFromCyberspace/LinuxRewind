@@ -224,7 +224,7 @@ executed_messages = {
 }
 
 editor_messages = {
-    "code": "You can escape Windows, you can't escape Microsoft",
+    "code": "You can escape Windows, but you can't escape Microsoft",
     "zed": "Even your editors are memory safe",
     "nvim": "You're young but you wish you were old",
     "nano": "What is this? An editor for ANTS?",

@@ -117,7 +117,7 @@ Audio on Linux is amazing! You restarted pipewire 9 times
 Bluetooth on Linux is amazing!? You restarted bluetooth 1 time
 Is this a laptop? You restarted plasma-powerdevil 4 times
 
-I could escape Windows, I couldn't escape Microsoft
+You can escape Windows, but you can't escape Microsoft
 Your top editor was: code
 
 Flow Free Master
