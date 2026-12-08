@@ -456,5 +456,3 @@ if __name__ == "__main__":
         top_5 = sorted(greps.keys(), key=lambda count: greps[count], reverse=True)[:5]
         for i in range(len(top_5)):
             print(f"    {i+1}. {top_5[i]} ({greps[top_5[i]]} {times(greps[top_5[i]])})")
-
-    print("\n\n")
