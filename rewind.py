@@ -446,7 +446,7 @@ if __name__ == "__main__":
         print("Your top 5 most piped-to commands:")
         top_5 = sorted(pipes.keys(), key=lambda count: pipes[count], reverse=True)[:5]
         for i in range(len(top_5)):
-            print(f"    {i+1}. {top_5[i]} ({pipes[top_5[i]]} {pipes[top_5[i]]})")
+            print(f"    {i+1}. {top_5[i]} ({pipes[top_5[i]]} {times(pipes[top_5[i]])})")
 
     if get_message(sum(greps.values()), grep_messages):
         print()
@@ -455,6 +455,6 @@ if __name__ == "__main__":
         print("Your top 5 most grepped patterns:")
         top_5 = sorted(greps.keys(), key=lambda count: greps[count], reverse=True)[:5]
         for i in range(len(top_5)):
-            print(f"    {i+1}. {top_5[i]} ({greps[top_5[i]]} {greps[top_5[i]]})")
+            print(f"    {i+1}. {top_5[i]} ({greps[top_5[i]]} {times(greps[top_5[i]])})")
 
     print("\n\n")
