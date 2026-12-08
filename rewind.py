@@ -380,7 +380,7 @@ if __name__ == "__main__":
 
     if len(forgot_sudo) == 0:
         print("Do you receive sudo reports?")
-    print(f"\nYou forgot to use sudo {len(forgot_sudo)} {len(forgot_sudo)}!")
+    print(f"\nYou forgot to use sudo {len(forgot_sudo)} {times(len(forgot_sudo))}!")
     if len(forgot_sudo) > 0:
         print("Top 5 commands you'd keep forgetting to put sudo beforehand:")
         top_5 = sorted(forgot_sudo.keys(), key=lambda count: forgot_sudo[count], reverse=True)[:5]
