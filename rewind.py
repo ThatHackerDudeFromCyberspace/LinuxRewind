@@ -33,61 +33,13 @@ history_providers = {
 
 # Overengineering go brrrrrrrrr
 class Command():
-    def __init__(self, command_str: str):
-        self.is_sudo = False
-        self.sudo_flags = []
-        self.command = ""
-        self.args = []
-        self.vars = []
-
-        command_str = command_str.strip()
-
-        self.is_blank = len(command_str) == 0
-        if (self.is_blank):
-            return
-
-        split = []
-        current_str = None
-        current_buf = ""
-        for c in command_str:
-            if c == ' ' and len(current_buf) > 0 and current_str is None:
-                split.append(current_buf)
-                current_buf = ""
-                continue
-            if c in ['"', "'"]:
-                current_str = c
-                continue
-            if c == current_str:
-                split.append(current_buf)
-                current_buf = ""
-                current_str = None
-                continue
-            current_buf += c
-        split.append(current_buf)
-
-        while (len(split) > 0 and '=' in split[0]):
-            self.vars.append(split[0].split('=')[0])
-            split = split[1:]
-        if (len(split) == 0):
-            self.blank = True
-            return
-
-        self.is_sudo = (split[0].lower() == 'sudo' and len(split) > 1)
-        self.sudo_flags = []
-        
-        actual_command_index = 0
-        if (self.is_sudo):
-            actual_command_index = 1
-            while (actual_command_index < len(split) and split[actual_command_index][0] == '-'):
-                self.sudo_flags.append(split[actual_command_index])
-                actual_command_index += 1
-
-        if (actual_command_index == len(split)):
-            self.blank = True
-            return
-        
-        self.command = split[actual_command_index].lower()
-        self.args = split[actual_command_index+1:]
+    def __init__(self):
+        self.is_sudo: bool = False
+        self.sudo_flags: list[str] = []
+        self.command: str = ""
+        self.args: list[str] = []
+        self.vars: list[str] = []
+        self.parent = None # For pipes
 
 ###
 # Our rewind aggregators
@@ -95,8 +47,8 @@ class Command():
 def commands_executed(history: list[Command]):
     counts = {}
     for command in history:
-        if (command.is_blank):
-            continue
+        if command.parent:
+            continue # Don't count pipes!
 
         if not command.command in counts:
             counts[command.command] = 1
@@ -109,10 +61,7 @@ def commands_executed(history: list[Command]):
 def commands_executed_targets(history: list[Command], targets: list[str]):
     counts = {}
     for command in history:
-        if (command.is_blank):
-            continue
-
-        if not command.command in targets:
+        if command.parent or not command.command in targets:
             continue
 
         if not command.command in counts:
@@ -209,6 +158,41 @@ def count_failed_shutdowns(history: list[Command]):
             count += 1
     return count
 
+def count_pipes(history: list[Command]):
+    counts = {}
+    for command in history:
+        if not command.parent:
+            continue
+
+        if not command.command in counts:
+            counts[command.command] = 1
+            continue
+
+        counts[command.command] += 1
+
+    return counts
+
+def count_greps(history: list[Command]):
+    counts = {}
+    for command in history:
+        if (not command.command in ["grep", "rg", "ugrep"]) and (not "grep" in command.command): # Who would put "grep" in a command name, surely...
+            continue
+
+        pattern_index = len(command.args)-1
+        while pattern_index >= 0 and command.args[pattern_index][0] == '-':
+            pattern_index -= 1
+        if pattern_index == -1:
+            continue
+        pattern = command.args[pattern_index]
+
+        if not pattern in counts:
+            counts[pattern] = 1
+            continue
+
+        counts[pattern] += 1
+
+    return counts
+
 # Some messages:
 sysrestart_messages = {
     "ARGH THE SERVICES": 1000,
@@ -249,6 +233,21 @@ editor_messages = {
     "notepad": "What is wrong with you"
 }
 
+pipe_messages = {
+    "Flow Free Hacker": 1000,
+    "Flow Free Master": 500,
+    "Plumber": 250,
+    "Pied Piper": 100,
+    "|?": 2
+}
+
+grep_messages = {
+    "WHERE IS IT I CAN'T FIND IT": 1000,
+    "Now where did I leave that": 500,
+    "That's what I'm looking for": 100,
+    "There you are": 5
+}
+
 def get_message(number: int, messages: dict[str, int]):
     final_message = None
     for message in sorted(messages.keys(), key=lambda message: messages[message]):
@@ -256,12 +255,15 @@ def get_message(number: int, messages: dict[str, int]):
             final_message = message
     return final_message
 
+def times(i: int):
+    return "time" if i == 1 else "times"
+
 # Hehe rewind go brrrr
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         prog='Rewind',
         description='Rewind your terminal',
-        epilog='See what commands you ran, and more!'
+        epilog="This script generates some fun stats about the commands you've ran over your entire shell history (works for zsh and bash)"
     )
     parser.add_argument("--full", help="Print all statistics regardless of threshold", default=False, action='store_true')
     args = parser.parse_args()
@@ -277,13 +279,85 @@ if __name__ == "__main__":
             print(f"\t- Found history {path}")
         except FileNotFoundError:
             pass
+    print("Processing...")
 
-    # Process history
+    # Process history (horrible code)
     history: list[Command] = []
-    for service in omni_history:
-        history.append(Command(service))
+    for command_str in omni_history:
+        while command_str:
+            command = Command()
+            is_pipe = False
+            if (command_str[0] in ['&', ';', '|']):
+                if command_str[0] == '|':
+                    is_pipe = True
+                command_str = command_str[1:]
+                
+            command_str = command_str.strip()
+            if len(command_str) == 0:
+                command_str = None
+                break
 
-    print(f"\n\nYour Linux Rewind!")
+            split = []
+            current_str = None
+            current_buf = ""
+            next_str = None
+            for c in command_str:
+                if not next_str is None:
+                    next_str += c
+                    continue
+
+                if current_str is None and (c == '&' or c == ';' or c == '|'):
+                    next_str = c
+                    continue
+
+                if c == ' ' and len(current_buf) > 0 and current_str is None:
+                    split.append(current_buf)
+                    current_buf = ""
+                    continue
+                if c in ['"', "'"]:
+                    current_str = c
+                    continue
+                if c == current_str:
+                    split.append(current_buf)
+                    current_buf = ""
+                    current_str = None
+                    continue
+                current_buf += c
+            if len(current_buf) > 0:
+                split.append(current_buf)
+            if (next_str is None):
+                command_str = None
+            else:
+                command_str = next_str
+
+            while (len(split) > 0 and '=' in split[0]):
+                command.vars.append(split[0].split('=')[0])
+                split = split[1:]
+            if (len(split) == 0):
+                continue
+
+            command.is_sudo = (split[0].lower() == 'sudo' and len(split) > 1)
+            command.sudo_flags = []
+            
+            actual_command_index = 0
+            if (command.is_sudo):
+                actual_command_index = 1
+                while (actual_command_index < len(split) and split[actual_command_index][0] == '-'):
+                    command.sudo_flags.append(split[actual_command_index])
+                    actual_command_index += 1
+
+            if (actual_command_index == len(split)):
+                continue
+            
+            command.command = split[actual_command_index].lower()
+            command.args = split[actual_command_index+1:]
+            if (is_pipe and len(history) > 0):
+                command.parent = history[-1]
+                history.append(command)
+            else:
+                history.append(command)
+
+    print(f"\n\n{os.} Linux Rewind!")
     print("Presented by hackerdude.tech\n")
 
     executed = commands_executed(history)
@@ -294,69 +368,93 @@ if __name__ == "__main__":
     failed_shutdowns = count_failed_shutdowns(history)
     reboots = count_command(history, "reboot")
     editors = commands_executed_targets(history, editor_messages.keys())
+    pipes = count_pipes(history)
+    greps = count_greps(history)
 
-    if (get_message(sum(executed.values()), executed_messages)):
-        print(get_message(sum(executed.values()), executed_messages))
+    print(get_message(sum(executed.values()), executed_messages))
     print(f"You executed {sum(executed.values())} ({len(executed)} unique) commands!")
     print("Your top 5 most executed commands:")
     top_5 = sorted(executed.keys(), key=lambda count: executed[count], reverse=True)[:5]
     for i in range(len(top_5)):
-        print(f"    {i+1}. {top_5[i]} ({executed[top_5[i]]} times)")
+        print(f"    {i+1}. {top_5[i]} ({executed[top_5[i]]} {executed[top_5[i]]})")
 
-    print(f"\nYou forgot to use sudo {len(forgot_sudo)} times!")
-    print("Top 5 commands you'd keep forgetting to put sudo beforehand:")
-    top_5 = sorted(forgot_sudo.keys(), key=lambda count: forgot_sudo[count], reverse=True)[:5]
-    for i in range(len(top_5)):
-        print(f"    {i+1}. {top_5[i]} ({forgot_sudo[top_5[i]]} times)")
+    if len(forgot_sudo) == 0:
+        print("Do you receive sudo reports?")
+    print(f"\nYou forgot to use sudo {len(forgot_sudo)} {len(forgot_sudo)}!")
+    if len(forgot_sudo) > 0:
+        print("Top 5 commands you'd keep forgetting to put sudo beforehand:")
+        top_5 = sorted(forgot_sudo.keys(), key=lambda count: forgot_sudo[count], reverse=True)[:5]
+        for i in range(len(top_5)):
+            print(f"    {i+1}. {top_5[i]} ({forgot_sudo[top_5[i]]} {forgot_sudo[top_5[i]]})")
 
-    print()
-    if (shutdowns + reboots > 10 or args.full):
+    if shutdowns + reboots > 10 or args.full:
+        print()
         if (get_message(shutdowns + reboots, power_messages)):
             print(get_message(shutdowns + reboots, power_messages))
-        print(f"You shutdown {shutdowns} times.")
+        print(f"You shutdown {shutdowns} {times(shutdowns)}.")
         if (failed_shutdowns > 5 or args.full):
-            print(f"  - You didn't put 'now' after shutdown {failed_shutdowns} times")
-        print(f"You rebooted {reboots} times.")
+            print(f"  - You didn't put 'now' after shutdown {failed_shutdowns} {times(failed_shutdowns)}")
+        print(f"You rebooted {reboots} {times(reboots)}.")
 
     print()
-    if (get_message(sum(kills.values()), kill_messages)):
-        print(get_message(sum(kills.values()), kill_messages))
+    print(get_message(sum(kills.values()), kill_messages))
     print(f"You killed {sum(kills.values())} ({len(kills)} unique) processes/services!")
-    print("Your top 5 most killed processes:")
-    top_5 = sorted(kills.keys(), key=lambda count: kills[count], reverse=True)[:5]
-    for i in range(len(top_5)):
-        print(f"    {i+1}. {top_5[i]} ({kills[top_5[i]]} times)")
+    if sum(kills.values()) > 0:
+        print("Your top 5 most killed processes:")
+        top_5 = sorted(kills.keys(), key=lambda count: kills[count], reverse=True)[:5]
+        for i in range(len(top_5)):
+            print(f"    {i+1}. {top_5[i]} ({kills[top_5[i]]} {times(kills[top_5[i]])})")
 
     print()
-    if (get_message(sum(sysrestart_messages.values()), sysrestart_messages)):
+    if get_message(sum(sysrestart_messages.values()), sysrestart_messages):
         print(get_message(sum(sysrestarts.values()), sysrestart_messages))
     print(f"You restarted {sum(sysrestarts.values())} ({len(sysrestarts)} unique) services!")
-    print("Your top 5 most restarted services:")
-    services_sorted = sorted(sysrestarts.keys(), key=lambda count: sysrestarts[count], reverse=True)
-    for i in range(len(services_sorted[:5])):
-        print(f"    {i+1}. {services_sorted[i]} ({sysrestarts[services_sorted[i]]} times)")
+    if sum(sysrestarts.values()) > 0:
+        print("Your top 5 most restarted services:")
+        services_sorted = sorted(sysrestarts.keys(), key=lambda count: sysrestarts[count], reverse=True)
+        for i in range(len(services_sorted[:5])):
+            print(f"    {i+1}. {services_sorted[i]} ({sysrestarts[services_sorted[i]]} {times(sysrestarts[services_sorted[i]])})")
 
     for service in services_sorted:
         if service in ["pipewire", "wireplumber", "pulseaudio"]:
-            print(f"Audio on Linux is amazing! You restarted {service} {sysrestarts[service]} times")
+            print(f"Audio on Linux is amazing! You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
             break
 
     for service in services_sorted:
         if service in ["bluetooth"]:
-            print(f"Bluetooth on Linux is amazing!? You restarted {service} {sysrestarts[service]} times")
+            print(f"Bluetooth on Linux is amazing!? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
             break
 
     for service in services_sorted:
         if service in ["plasma-powerdevil"]:
-            print(f"Is this a laptop? You restarted {service} {sysrestarts[service]} times")
+            print(f"Is this a laptop? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
             break
 
-    print()
     top_editors = sorted(editors.keys(), key=lambda count: editors[count], reverse=True)
     if len(top_editors) > 0:
-        print(f"Your top editor was: {top_editors[0]}")
+        print()
         if (top_editors[0] in editor_messages):
             print(editor_messages[top_editors[0]])
         else:
-            print("I'm afraid I don't recognise that one...")
-        
+            print(f"{top_editors[0]}? Never heard of her")
+        print(f"Your top editor was: {top_editors[0]}")
+
+    if get_message(sum(pipes.values()), pipe_messages):
+        print()
+        print(get_message(sum(pipes.values()), pipe_messages))
+        print(f"You piped to {sum(pipes.values())} ({len(pipes)} unique) commands!")
+        print("Your top 5 most piped-to commands:")
+        top_5 = sorted(pipes.keys(), key=lambda count: pipes[count], reverse=True)[:5]
+        for i in range(len(top_5)):
+            print(f"    {i+1}. {top_5[i]} ({pipes[top_5[i]]} {pipes[top_5[i]]})")
+
+    if get_message(sum(greps.values()), grep_messages):
+        print()
+        print(get_message(sum(greps.values()), grep_messages))
+        print(f"You grepped {sum(greps.values())} {times(sum(greps.values()))} across {len(greps)} unique patterns!")
+        print("Your top 5 most grepped patterns:")
+        top_5 = sorted(greps.keys(), key=lambda count: greps[count], reverse=True)[:5]
+        for i in range(len(top_5)):
+            print(f"    {i+1}. {top_5[i]} ({greps[top_5[i]]} {greps[top_5[i]]})")
+
+    print("\n\n")
