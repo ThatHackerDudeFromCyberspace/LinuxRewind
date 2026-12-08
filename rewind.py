@@ -415,20 +415,20 @@ if __name__ == "__main__":
         for i in range(len(services_sorted[:5])):
             print(f"    {i+1}. {services_sorted[i]} ({sysrestarts[services_sorted[i]]} {times(sysrestarts[services_sorted[i]])})")
 
-    for service in services_sorted:
-        if service in ["pipewire", "wireplumber", "pulseaudio"]:
-            print(f"Audio on Linux is amazing! You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
-            break
+        for service in services_sorted:
+            if service in ["pipewire", "wireplumber", "pulseaudio"]:
+                print(f"Audio on Linux is amazing! You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
+                break
 
-    for service in services_sorted:
-        if service in ["bluetooth"]:
-            print(f"Bluetooth on Linux is amazing!? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
-            break
+        for service in services_sorted:
+            if service in ["bluetooth"]:
+                print(f"Bluetooth on Linux is amazing!? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
+                break
 
-    for service in services_sorted:
-        if service in ["plasma-powerdevil"]:
-            print(f"Is this a laptop? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
-            break
+        for service in services_sorted:
+            if service in ["plasma-powerdevil"]:
+                print(f"Is this a laptop? You restarted {service} {sysrestarts[service]} {times(sysrestarts[service])}")
+                break
 
     top_editors = sorted(editors.keys(), key=lambda count: editors[count], reverse=True)
     if len(top_editors) > 0:
