@@ -1,10 +1,14 @@
 # LinuxRewind
 Silly idea based on https://x.com/atzrty/status/2130218683595391342
 
+![Linux Rewind demo](assets/demo.gif)
+
 Try it yourself:
 ```sh
 curl https://raw.githubusercontent.com/ThatHackerDudeFromCyberspace/LinuxRewind/refs/heads/main/rewind.py | python
 ```
+
+Cards play one at a time: any key for next, `b` to go back, `q` to quit. Use `--no-pause` to print them all at once (this happens automatically when output is piped).
 
 ## My Rewind (Laptop & Server):
 ### Server
