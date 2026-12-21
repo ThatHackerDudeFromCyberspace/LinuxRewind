@@ -111,7 +111,7 @@ def commands_killed(history: list[Command]):
         if command.command == "killall":
             # eh good enuf
             for name in command.args:
-                if name[0] == '-':
+                if not name or name.startswith('-'):
                     continue
                 if not name in counts:
                     counts[name] = 1
@@ -119,14 +119,14 @@ def commands_killed(history: list[Command]):
                 counts[name] += 1
         elif command.command == "systemctl" and len(command.args) >= 2:
             verb_index = 0
-            while command.args[verb_index][0] == '-':
+            while verb_index < len(command.args) and command.args[verb_index].startswith('-'):
                 verb_index += 1
-            if (not command.args[verb_index] in ["kill", "stop"]):
+            if verb_index >= len(command.args) or not command.args[verb_index] in ["kill", "stop"]:
                 continue
 
             for name in command.args[verb_index+1:]:
                 name = name.removesuffix(".service").removesuffix(".socket").removesuffix(".target")
-                if name[0] == '-':
+                if not name or name.startswith('-'):
                     continue
                 if not name in counts:
                     counts[name] = 1
@@ -143,14 +143,14 @@ def systemctl_restarts(history: list[Command]):
             continue
 
         verb_index = 0
-        while command.args[verb_index][0] == '-':
+        while verb_index < len(command.args) and command.args[verb_index].startswith('-'):
             verb_index += 1
-        if (command.args[verb_index] != "restart"):
+        if verb_index >= len(command.args) or command.args[verb_index] != "restart":
             continue
 
         for name in command.args[verb_index+1:]:
             name = name.removesuffix(".service").removesuffix(".socket").removesuffix(".target")
-            if name[0] == '-':
+            if not name or name.startswith('-'):
                 continue
             if not name in counts:
                 counts[name] = 1
@@ -195,7 +195,7 @@ def count_greps(history: list[Command]):
             continue
 
         pattern_index = len(command.args)-1
-        while pattern_index >= 0 and command.args[pattern_index][0] == '-':
+        while pattern_index >= 0 and command.args[pattern_index].startswith('-'):
             pattern_index -= 1
         if pattern_index == -1:
             continue
@@ -666,7 +666,7 @@ if __name__ == "__main__":
             actual_command_index = 0
             if (command.is_sudo):
                 actual_command_index = 1
-                while (actual_command_index < len(split) and split[actual_command_index][0] == '-'):
+                while (actual_command_index < len(split) and split[actual_command_index].startswith('-')):
                     command.sudo_flags.append(split[actual_command_index])
                     actual_command_index += 1
 
