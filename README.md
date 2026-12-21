@@ -5,7 +5,7 @@ Silly idea based on https://x.com/atzrty/status/2130218683595391342
 
 Try it yourself:
 ```sh
-curl https://raw.githubusercontent.com/taziksh/LinuxRewind/refs/heads/main/rewind.py | python
+curl https://raw.githubusercontent.com/ThatHackerDudeFromCyberspace/LinuxRewind/refs/heads/main/rewind.py | python
 ```
 
 Cards play one at a time: any key for next, `b` to go back, `q` to quit. Use `--no-pause` to print them all at once (this happens automatically when output is piped).
