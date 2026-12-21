@@ -511,18 +511,26 @@ class Presenter:
     def card_width(self):
         return max(40, min(64, shutil.get_terminal_size().columns - 2))
 
-    def read_key(self):
+    def enter_cbreak(self):
+        """Read keys one at a time without echo. Returns a restore function.
+
+        Set once for the whole show (TCSANOW, not the default TCSAFLUSH) so keys
+        pressed while a card animates are kept instead of discarded."""
         try:
             import termios, tty
             fd = self.console.fileno()
             old = termios.tcgetattr(fd)
-            try:
-                tty.setcbreak(fd)
-                return os.read(fd, 8).decode("utf-8", "ignore")
-            finally:
-                termios.tcsetattr(fd, termios.TCSADRAIN, old)
+            tty.setcbreak(fd, termios.TCSANOW)
+            self.cbreak = True
+            return lambda: termios.tcsetattr(fd, termios.TCSADRAIN, old)
         except (ImportError, OSError):
-            return self.console.readline().decode("utf-8", "ignore")
+            self.cbreak = False
+            return lambda: None
+
+    def read_key(self):
+        if self.cbreak:
+            return os.read(self.console.fileno(), 8).decode("utf-8", "ignore")
+        return self.console.readline().decode("utf-8", "ignore")
 
     def draw(self, lines: list[str], hint: str):
         columns, rows = shutil.get_terminal_size()
@@ -543,6 +551,7 @@ class Presenter:
 
         hint = paint("any key", BOLD) + paint(" next   ", DIM) + paint("b", BOLD) + paint(" back   ", DIM) + paint("q", BOLD) + paint(" quit", DIM)
         sys.stdout.write("\x1b[?1049h\x1b[?25l\x1b[2J")  # alternate screen, hide cursor
+        restore_terminal = self.enter_cbreak()
         i = 0
         try:
             while 0 <= i < len(cards):
@@ -551,13 +560,18 @@ class Presenter:
                     progress = 1 - (1 - f / frames) ** 3  # ease out
                     self.draw(render_card(cards[i], i + 1, len(cards), self.card_width(), progress), hint)
                     time.sleep(0.025)
-                key = self.read_key()
-                if key.lower() == "q":
-                    break
-                i = max(0, i - 1) if key in ("b", "B", "\x1b[D") else i + 1
+                # Several keys can arrive in one read when tapping fast: apply each.
+                raw = self.read_key()
+                keys = [raw] if raw.startswith("\x1b") else list(raw) or [""]
+                for key in keys:
+                    if key.lower() == "q":
+                        i = len(cards)
+                        break
+                    i = max(0, i - 1) if key in ("b", "B", "\x1b[D") else i + 1
         except KeyboardInterrupt:
             pass
         finally:
+            restore_terminal()
             sys.stdout.write("\x1b[?25h\x1b[?1049l")
             sys.stdout.flush()
         # Leave the recap in your scrollback, ready to screenshot.
