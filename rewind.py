@@ -113,8 +113,10 @@ def commands_killed(history: list[Command]):
                 counts[name] += 1
         elif command.command == "systemctl" and len(command.args) >= 2:
             verb_index = 0
-            while command.args[verb_index][0] == '-':
+            while command.args[verb_index][0] == '-' and verb_index < len(command.args):
                 verb_index += 1
+            if verb_index == len(command.args):
+                continue
             if (not command.args[verb_index] in ["kill", "stop"]):
                 continue
 
@@ -137,9 +139,11 @@ def systemctl_restarts(history: list[Command]):
             continue
 
         verb_index = 0
-        while command.args[verb_index][0] == '-':
+        while command.args[verb_index][0] == '-' and verb_index < len(command.args):
             verb_index += 1
-        if (command.args[verb_index] != "restart"):
+        if verb_index == len(command.args):
+            continue
+        if command.args[verb_index] != "restart":
             continue
 
         for name in command.args[verb_index+1:]:
